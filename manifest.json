@@ -1,16 +1,17 @@
 {
   "manifest_version": 3,
-  "name": "量序自动上号插件",
-  "version": "2.1.2",
-  "description": "每 5 秒检查已选站点，开启通知后新缺口立即提醒，持续有缺口每 5 分钟提醒。填好单号 JSON 并启动后，网页或接口自动提交一次。",
+  "name": "__MSG_extensionName__",
+  "version": "3.0.0",
+  "description": "__MSG_extensionDescription__",
+  "default_locale": "zh_CN",
   "minimum_chrome_version": "120",
   "permissions": ["alarms", "scripting", "storage", "offscreen"],
   "optional_permissions": ["notifications"],
   "host_permissions": ["https://agy.bykey.ai/*"],
-  "icons": {"16":"pulse16.png", "32":"pulse32.png", "48":"pulse48.png", "128":"pulse128.png"},
+  "icons": {"16":"icon16.png", "32":"icon32.png", "48":"icon48.png", "128":"icon128.png"},
   "action": {
-    "default_icon": {"16":"pulse16.png", "32":"pulse32.png", "48":"pulse48.png"},
-    "default_title": "量序自动上号插件",
+    "default_icon": {"16":"icon16.png", "32":"icon32.png", "48":"icon48.png"},
+    "default_title": "__MSG_extensionName__",
     "default_popup": "popup.html"
   },
   "background": {

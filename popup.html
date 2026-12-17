@@ -4,26 +4,29 @@
   <meta charset="utf-8">
   <meta http-equiv="Content-Security-Policy" content="default-src 'self'; connect-src 'none'; form-action 'none'; object-src 'none'; base-uri 'none'">
   <meta name="viewport" content="width=device-width,initial-scale=1">
-  <title>量序自动上号插件</title>
+  <title>LX-Uploader</title>
   <link rel="stylesheet" href="popup.css">
   <script type="module" src="popup.mjs"></script>
 </head>
 <body>
   <header>
-    <svg class="logo" viewBox="0 0 36 36" aria-hidden="true">
-      <rect width="36" height="36" rx="11" fill="#84ebcb"/>
-      <path d="M6 19h6l4-10 5 18 4-11 2 3h3" stroke="#0a2b28" stroke-width="2.8" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
-    </svg>
-    <div><h1>量序自动上号插件</h1><small id="version">JSON 上号 · v2.1.2</small></div>
+    <div class="brand">
+      <img class="logo" src="logo.svg" alt="" width="40" height="40">
+      <div class="brandText">
+        <h1>LX-Uploader</h1>
+        <small id="version" data-build="3.0.0">Auto upload · v3.0.0</small>
+      </div>
+    </div>
     <div class="nav">
-      <div class="modes" role="group" aria-label="选择模式">
-        <button id="liveMode" type="button" aria-pressed="true" aria-controls="livePanel">站点监测</button>
+      <div class="modes" role="group" aria-label="选择模式" data-i18n-aria-label="nav.modeGroup">
+        <button id="liveMode" type="button" aria-pressed="true" aria-controls="livePanel"><span data-i18n="nav.live">站点监测</span></button>
         <button id="simMode" type="button" aria-pressed="false" aria-controls="simPanel">
-          <svg width="12" height="12" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.4v9.2L10.5 6z" fill="currentColor"/></svg>演示模式
+          <svg width="11" height="11" viewBox="0 0 12 12" aria-hidden="true"><path d="M3 1.4v9.2L10.5 6z" fill="currentColor"/></svg><span data-i18n="nav.demo">演示模式</span>
         </button>
       </div>
-      <a id="home" href="https://agy.bykey.ai/#/accounts" target="_blank" rel="noreferrer">工作台
-        <svg aria-hidden="true" width="13" height="13" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+      <button id="langToggle" class="ghostBtn" type="button" aria-label="切换语言" data-i18n-aria-label="lang.switch">EN</button>
+      <a id="home" href="https://agy.bykey.ai/#/accounts" target="_blank" rel="noreferrer"><span data-i18n="nav.workbench">工作台</span>
+        <svg aria-hidden="true" width="12" height="12" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
           <path d="M4 12 12 4M5 4h7v7"/>
         </svg>
       </a>
@@ -31,26 +34,28 @@
   </header>
   <main>
     <div class="tools">
-      <label class="toggle" title="新缺口立即提醒，持续有缺口每 5 分钟提醒一次。自动录入结果另发静音通知">
-        桌面通知<input type="checkbox" role="switch" id="desktop" disabled>
+      <label class="toggle" title="新缺口立即提醒，持续有缺口每 5 分钟提醒一次。自动录入结果另发静音通知" data-i18n-title="tools.desktopTitle">
+        <input type="checkbox" role="switch" id="desktop" disabled>
+        <span data-i18n="tools.desktop">桌面通知</span>
       </label>
-      <label class="toggle" title="每次缺口提醒连响 5 声，自动录入结果不重复响铃">
-        提示音<input type="checkbox" role="switch" aria-label="提示音，连响 5 声" id="sound" disabled>
+      <label class="toggle" title="每次缺口提醒连响 5 声，自动录入结果不重复响铃" data-i18n-title="tools.soundTitle">
+        <input type="checkbox" role="switch" aria-label="提示音，连响 5 声" data-i18n-aria-label="tools.soundAria" id="sound" disabled>
+        <span data-i18n="tools.sound">提示音</span>
       </label>
       <div class="alerts">
         <span id="noticeResult" role="status">持续有缺口每 5 分钟提醒</span>
         <span id="soundResult" role="status" hidden></span>
       </div>
-      <button type="button" id="testNotice">测试通知</button>
+      <button type="button" id="testNotice" data-i18n="tools.testNotice">测试通知</button>
     </div>
     <p id="desktopHint" role="status" hidden></p>
     <div id="livePanel">
-      <div class="route" role="group" aria-label="录入方式">
+      <div class="route" role="group" aria-label="录入方式" data-i18n-aria-label="route.aria">
         <button id="webRoute" type="button" aria-pressed="true">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="13" height="12" rx="2"/><path d="M2 5.5h12"/></svg>网页录入
+          <svg viewBox="0 0 16 16" aria-hidden="true"><rect x="1.5" y="2" width="13" height="12" rx="2"/><path d="M2 5.5h12"/></svg><span data-i18n="route.web">网页录入</span>
         </button>
         <button id="apiRoute" type="button" aria-pressed="false">
-          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5 1 8l3.5 3.5M11.5 4.5 15 8l-3.5 3.5M9.5 2.5l-3 11"/></svg>接口录入
+          <svg viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 4.5 1 8l3.5 3.5M11.5 4.5 15 8l-3.5 3.5M9.5 2.5l-3 11"/></svg><span data-i18n="route.api">接口录入</span>
         </button>
       </div>
       <section id="status" role="status" hidden>
@@ -58,45 +63,45 @@
         <p id="note"></p>
         <p id="diagnostic" hidden></p>
       </section>
-      <section id="apiPanel" aria-label="量序云开放 API" hidden>
+      <section id="apiPanel" aria-label="量序云开放 API" data-i18n-aria-label="api.panelAria" hidden>
         <div id="apiLogin">
-          <div class="authTitle"><h2>连接量序云开放 API</h2>
-            <button type="button" id="apiCheck" title="只检查批次接口，不发送账号、密码或令牌">检查连接</button>
+          <div class="authTitle"><h2 data-i18n="api.connectHeading">连接量序云开放 API</h2>
+            <button type="button" id="apiCheck" title="只检查批次接口，不发送账号、密码或令牌" data-i18n-title="api.checkTitle">检查连接</button>
             <button type="button" id="authKind">使用令牌</button>
           </div>
           <div id="apiFields">
-            <input id="apiUser" aria-label="量序云用户名" placeholder="量序云用户名" autocomplete="off" spellcheck="false">
-            <input type="password" id="apiPass" aria-label="量序云密码" placeholder="量序云密码" autocomplete="off">
+            <input id="apiUser" aria-label="量序云用户名" data-i18n-aria-label="api.userLabel" placeholder="量序云用户名" data-i18n-placeholder="api.userPlaceholder" autocomplete="off" spellcheck="false">
+            <input type="password" id="apiPass" aria-label="量序云密码" data-i18n-aria-label="api.passLabel" placeholder="量序云密码" data-i18n-placeholder="api.passPlaceholder" autocomplete="off">
           </div>
-          <input type="password" id="apiToken" aria-label="量序云接口令牌" placeholder="粘贴量序云 Access Token" autocomplete="off" hidden>
-          <label id="renewLine" title="登录和续期使用当前 Chrome 用户在量序云的站点会话。请与工作台使用同一账号。"><input id="autoRenew" type="checkbox" autocomplete="off">自动续期<span>本次会话暂存量序云密码，断开即清除</span></label>
+          <input type="password" id="apiToken" aria-label="量序云接口令牌" data-i18n-aria-label="api.tokenLabel" placeholder="粘贴量序云 Access Token" data-i18n-placeholder="api.tokenPlaceholder" autocomplete="off" hidden>
+          <label id="renewLine" title="登录和续期使用当前 Chrome 用户在量序云的站点会话。请与工作台使用同一账号。" data-i18n-title="api.renewLineTitle"><input id="autoRenew" type="checkbox" autocomplete="off"><span class="renewLabel" data-i18n="api.autoRenew">自动续期</span><span class="renewNote" data-i18n="api.autoRenewNote">本次会话暂存量序云密码，断开即清除</span></label>
           <p id="authHint" hidden></p>
-          <button type="button" class="primary" id="apiConnect" title="使用当前 Chrome 用户的量序云会话获取接口令牌">连接并读取批次</button>
+          <button type="button" class="primary" id="apiConnect" title="使用当前 Chrome 用户的量序云会话获取接口令牌" data-i18n-title="api.connectTitle">连接并读取批次</button>
         </div>
         <div id="apiConnected" hidden>
           <div class="authTitle"><span id="authTime"></span>
-            <button type="button" id="apiRefresh">刷新批次</button>
-            <button type="button" id="apiDisconnect">断开</button>
+            <button type="button" id="apiRefresh" data-i18n="api.refresh">刷新批次</button>
+            <button type="button" id="apiDisconnect" data-i18n="api.disconnect">断开</button>
           </div>
           <p id="apiInfo"></p>
         </div>
         <p id="authError" role="alert" hidden></p>
-        <a id="verifySite" href="https://agy.bykey.ai/" target="_blank" rel="noopener noreferrer" hidden>打开量序云，查看验证提示 ↗</a>
-        <button type="button" class="primary" id="apiResume" hidden>继续查询上次任务</button>
+        <a id="verifySite" href="https://agy.bykey.ai/" target="_blank" rel="noopener noreferrer" hidden data-i18n="api.verify">打开量序云，查看验证提示 ↗</a>
+        <button type="button" class="primary" id="apiResume" hidden data-i18n="api.resume">继续查询上次任务</button>
       </section>
-      <div id="renewBar" hidden><span id="renewTime"></span><button id="renewOff" type="button">关闭续期</button></div>
+      <div id="renewBar" hidden><span id="renewTime"></span><button id="renewOff" type="button" data-i18n="renew.off">关闭续期</button></div>
       <p id="renewIssue" role="alert" hidden></p>
       <div class="bar">
-        <h2>目标站点</h2>
+        <h2 data-i18n="sites.title">目标站点</h2>
         <span id="picked" aria-live="polite"></span>
-        <div id="sitePages" role="group" aria-label="站点翻页" hidden>
-          <button type="button" id="previousSites" aria-label="上一页站点">‹</button>
+        <div id="sitePages" role="group" aria-label="站点翻页" data-i18n-aria-label="sites.pagesAria" hidden>
+          <button type="button" id="previousSites" aria-label="上一页站点" data-i18n-aria-label="sites.prev">‹</button>
           <span id="sitePage" aria-live="polite"></span>
-          <button type="button" id="nextSites" aria-label="下一页站点">›</button>
+          <button type="button" id="nextSites" aria-label="下一页站点" data-i18n-aria-label="sites.next">›</button>
         </div>
-        <span id="stamp">正在检查登录状态…</span>
-        <button id="refresh" type="button" title="刷新站点" aria-label="刷新站点">
-          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <span id="stamp" data-i18n="sites.stampLoading">等待更新</span>
+        <button id="refresh" type="button" title="刷新站点" data-i18n-title="sites.refresh" aria-label="刷新站点" data-i18n-aria-label="sites.refresh">
+          <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
             <path d="M20 10a8 8 0 1 0-.8 6M20 4v6h-6"/>
           </svg>
         </button>
@@ -104,66 +109,66 @@
       <div class="siteGrid">
         <div id="picker" hidden>
           <div id="selectBar">
-            <label title="选择所有页的站点"><input type="checkbox" id="selectAll">全选</label>
-            <span class="colFormat">录入格式</span><span>缺口</span>
+            <label title="选择所有页的站点" data-i18n-title="sites.selectAllTitle"><input type="checkbox" id="selectAll"><span data-i18n="sites.selectAll">全选</span></label>
+            <span class="colFormat" data-i18n="sites.colFormat">录入格式</span><span data-i18n="sites.colGap">缺口</span>
           </div>
-          <div id="sites" role="group" aria-label="目标站点，可多选"></div>
+          <div id="sites" role="group" aria-label="目标站点，可多选" data-i18n-aria-label="sites.aria"></div>
         </div>
-        <div id="empty">正在读取站点…</div>
+        <div id="empty" data-i18n="sites.loading">正在读取站点…</div>
         <div id="batchList" hidden></div>
       </div>
-      <section id="jsonPanel" aria-label="账号 JSON">
+      <section id="jsonPanel" aria-label="账号 JSON" data-i18n-aria-label="json.panelAria">
         <div class="editorBar">
-          <label for="jsonText">账号 JSON</label>
-          <label class="remember" title="默认仅在本次 Chrome 会话中保留草稿，取消勾选即删除草稿">
-            <input type="checkbox" id="jsonRemember" autocomplete="off" checked>本次暂存
+          <label for="jsonText" data-i18n="json.title">账号 JSON</label>
+          <label class="remember" title="默认仅在本次 Chrome 会话中保留草稿，取消勾选即删除草稿" data-i18n-title="json.rememberTitle">
+            <input type="checkbox" id="jsonRemember" autocomplete="off" checked><span data-i18n="json.remember">本次暂存</span>
           </label>
           <button type="button" id="jsonReveal" aria-pressed="false" disabled>显示</button>
-          <button type="button" id="jsonClear" disabled>清空</button>
+          <button type="button" id="jsonClear" disabled data-i18n="json.clear">清空</button>
         </div>
-        <textarea id="jsonText" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" translate="no" aria-describedby="jsonHint" placeholder="在这里粘贴单个账号的 JSON" disabled></textarea>
+        <textarea id="jsonText" rows="3" spellcheck="false" autocomplete="off" autocapitalize="off" autocorrect="off" translate="no" aria-describedby="jsonHint" placeholder="在这里粘贴单个账号的 JSON" data-i18n-placeholder="json.placeholder" disabled></textarea>
         <p id="jsonHint" role="status" aria-live="polite">填好邮箱和 RT 并启动后自动提交一次，留空只监测并打开表单。</p>
       </section>
       <div id="actions">
         <p id="problem" role="alert" hidden></p>
         <form id="config" hidden>
           <p id="explain" hidden></p>
-          <p id="submitHint" hidden>启动后，插件会在首个匹配缺口向 agy.bykey.ai 提交邮箱和 RT。RT 可用于持续访问账号。</p>
+          <p id="submitHint" hidden data-i18n="actions.submitHint">启动后，插件会在首个匹配缺口向 agy.bykey.ai 提交邮箱和 RT。RT 可用于持续访问账号。</p>
           <button id="start" class="primary" type="submit" aria-describedby="submitHint" disabled>请先选择站点</button>
         </form>
         <button type="button" class="primary" id="retry" hidden>立即重试</button>
-        <button type="button" class="primary stop" id="login" hidden>打开量序云工作台 ↗</button>
+        <button type="button" class="primary stop" id="login" hidden data-i18n="actions.login">打开量序云工作台 ↗</button>
         <button type="button" class="primary stop" id="stop" hidden>停止监测</button>
       </div>
       <footer><span id="dot"></span><span id="foot">正在检查连接…</span></footer>
     </div>
-    <section id="simPanel" aria-label="演示模式" hidden>
+    <section id="simPanel" aria-label="演示模式" data-i18n-aria-label="nav.demo" hidden>
       <div id="webPreview">
         <div class="simCard">
-          <div class="simHead"><h2>工作台演示</h2><span class="tag green">不提交</span></div>
+          <div class="simHead"><h2 data-i18n="rehearsal.heading">工作台演示</h2><span class="tag green" data-i18n="rehearsal.tag.noSubmit">不提交</span></div>
           <p id="webScope">正在读取站点…</p>
-          <ol aria-label="工作台演示步骤">
-            <li><span>1</span>新建工作台标签页，打开「录入账号」</li>
-            <li><span>2</span>展开「目标站点」，优先选择有缺口的站点</li>
-            <li><span>3</span>切换到「单个账号 JSON」</li>
-            <li><span>4</span>填入虚构 RT，显示「已模拟提交」</li>
+          <ol aria-label="工作台演示步骤" data-i18n-aria-label="rehearsal.stepsAria">
+            <li><span class="stepNum">1</span><span class="stepText" data-i18n="rehearsal.step1">新建工作台标签页，打开「录入账号」</span></li>
+            <li><span class="stepNum">2</span><span class="stepText" data-i18n="rehearsal.step2">展开「目标站点」，优先选择有缺口的站点</span></li>
+            <li><span class="stepNum">3</span><span class="stepText" data-i18n="rehearsal.step3">切换到「单个账号 JSON」</span></li>
+            <li><span class="stepNum">4</span><span class="stepText" data-i18n="rehearsal.step4">填入虚构 RT，显示「已模拟提交」</span></li>
           </ol>
         </div>
         <p id="webResult" role="status" hidden></p>
-        <button class="primary" id="webDemo" type="button" disabled>打开录入弹窗演示 ↗</button>
-        <p class="safeNote">只填空白账号框，使用虚构 RT，拦截提交。</p>
+        <button class="primary" id="webDemo" type="button" disabled data-i18n="rehearsal.webDemo">打开录入弹窗演示 ↗</button>
+        <p class="safeNote" data-i18n="rehearsal.safeNote">只填空白账号框，使用虚构 RT，拦截提交。</p>
       </div>
       <div id="offlinePreview" hidden>
         <div class="simCard">
-          <div class="simHead"><h2>演示站点</h2><span class="tag" id="simGap">已满</span></div>
-          <p>虚构账号 · JSON RT</p>
-          <ol aria-label="演示步骤">
-            <li id="stage0"><span>1</span>检查站点缺口</li>
-            <li id="stage1"><span>2</span>发现 1 个名额</li>
-            <li id="stage2"><span>3</span>模拟填写账号 JSON</li>
-            <li id="stage3"><span>4</span>模拟提交</li>
+          <div class="simHead"><h2 data-i18n="rehearsal.offlineHeading">演示站点</h2><span class="tag" id="simGap">已满</span></div>
+          <p data-i18n="rehearsal.offlineAccount">虚构账号 · JSON RT</p>
+          <ol aria-label="演示步骤" data-i18n-aria-label="rehearsal.offlineStepsAria">
+            <li id="stage0"><span class="stepNum">1</span><span class="stepText" data-i18n="rehearsal.offlineStep1">检查站点缺口</span></li>
+            <li id="stage1"><span class="stepNum">2</span><span class="stepText" data-i18n="rehearsal.offlineStep2">发现 1 个名额</span></li>
+            <li id="stage2"><span class="stepNum">3</span><span class="stepText" data-i18n="rehearsal.offlineStep3">模拟填写账号 JSON</span></li>
+            <li id="stage3"><span class="stepNum">4</span><span class="stepText" data-i18n="rehearsal.offlineStep4">模拟提交</span></li>
           </ol>
-          <output id="simInput" aria-label="模拟单号 JSON">等待填入虚构账号…</output>
+          <output id="simInput" aria-label="模拟单号 JSON" data-i18n-aria-label="rehearsal.inputAria">等待填入虚构账号…</output>
         </div>
         <div id="simSummary" role="status" aria-live="polite">
           <strong id="simTitle">仅在本机演示</strong>
@@ -171,7 +176,7 @@
         </div>
       </div>
       <button class="offlineLink" id="runSim" type="button">仅在插件内离线演示</button>
-      <button class="offlineLink" id="toWebDemo" type="button" hidden>返回工作台演示</button>
+      <button class="offlineLink" id="toWebDemo" type="button" hidden data-i18n="rehearsal.backToWeb">返回工作台演示</button>
       <p id="simNote">打开「桌面通知」可同时测试提醒。</p>
     </section>
   </main>

@@ -2,6 +2,7 @@ import {singleAccount,batchKey,apiLabels,denialCode} from './api-shared.mjs';
 import {canBind} from './catalogue.mjs';
 import {authToken,getCatalogue,createJob,getJob} from './open-client.mjs';
 import {selection} from './sites.mjs';
+import {t} from './i18n.mjs';
 
 const permissionKey='apiSessionKey';
 const ticketKey='apiSingleTicket';
@@ -175,7 +176,7 @@ export async function prepareApi(s,m,signal) {
   await session().set({[ticketKey]:{id,account},[permissionKey]:{...auth,id:authId}});
   s.api.id=authId;
   s.plan={route:'api',stage:'waiting',sites,targets,id,authId:s.api.id,mode:'json',format:'rt',
-    started:Date.now(),available:[],name:sites.length+' 个站点'};
+    started:Date.now(),available:[],name:t('plan.multiSites',{count:sites.length})};
   s.picks=sites;
   s.phase='watching';
   delete s.ended;

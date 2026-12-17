@@ -3,6 +3,7 @@
 !/manifest.json
 !package.json
 !package-lock.json
+!/_locales/**/messages.json
 *.jsonl
 *.ndjson
 .env

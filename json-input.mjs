@@ -1,19 +1,21 @@
+import {t} from './i18n.mjs';
+
 // 本地编辑区与监测状态分开。只向弹窗控制逻辑传递格式类别。
 const CACHE = 'localJsonDraft';
 const REMEMBER = 'localJsonRemember';
 
 export function inspectJSON(text) {
-  if (!text?.trim()) return {kind:'empty',message:'填好邮箱和 RT 并启动后自动提交一次，留空只监测并打开表单。'};
+  if (!text?.trim()) return {kind:'empty',message:t('json.defaultHint')};
   let data;
   try { data = JSON.parse(text.trim()); }
-  catch { return {kind:'invalid',message:'JSON 格式有误，请检查双引号、逗号和括号。'}; }
+  catch { return {kind:'invalid',message:t('json.hint.invalid')}; }
   if (!data || typeof data !== 'object' || Array.isArray(data) || !Object.keys(data).length)
-    return {kind:'invalid',message:'请粘贴一个非空的 JSON 对象。'};
+    return {kind:'invalid',message:t('json.hint.notObject')};
   if (!Object.hasOwn(data,'refresh_token'))
-    return {kind:'object',message:'JSON 格式正确，未找到顶层 RT 字段。'};
+    return {kind:'object',message:t('json.hint.object')};
   if (typeof data.refresh_token !== 'string' || !data.refresh_token.trim())
-    return {kind:'invalid',message:'refresh_token 应为非空字符串。'};
-  return {kind:'rt',message:'格式正确 · 已识别 RT'};
+    return {kind:'invalid',message:t('json.hint.badRt')};
+  return {kind:'rt',message:t('json.hint.rt')};
 }
 
 export async function mountEditor(doc,store,notify) {
@@ -34,22 +36,22 @@ export async function mountEditor(doc,store,notify) {
     if (remember.checked && typeof saved === 'string' && saved.trim()) input.value = saved;
   } catch {
     remember.checked = false;
-    error = '暂存不可用。关闭弹窗后内容将清除。';
+    error = t('json.error.unavailable');
   }
 
   function mask() {
     if (!input.value) shown = false;
     input.classList.toggle('masked',!shown && !!input.value);
     reveal.setAttribute('aria-pressed',String(shown));
-    reveal.textContent = shown ? '隐藏' : '显示';
+    reveal.textContent = shown ? t('json.reveal.hide') : t('json.reveal.show');
     reveal.disabled = clear.disabled = !input.value;
   }
   function updateHint({kind,message}) {
     const invalid = kind === 'invalid';
-    const suffix = kind==='empty' ? '' : !remember.checked ? ' · 不另存草稿' :
-      saving ? ' · 暂存中…' : ' · 已暂存草稿';
-    const apiHint=kind==='empty' ? '填写 email 和 refresh_token，所有站点共用一份。' :
-      invalid ? message : '启动后仅为本次任务暂存邮箱和 RT。';
+    const suffix = kind==='empty' ? '' : !remember.checked ? t('json.suffix.noSave') :
+      saving ? t('json.suffix.saving') : t('json.suffix.saved');
+    const apiHint=kind==='empty' ? t('json.apiHint.empty') :
+      invalid ? message : t('json.apiHint.other');
     hint.textContent = error || (api ? apiHint : message) + suffix;
     hint.className = invalid || error ? 'warning' : kind === 'rt' ? 'valid' : '';
   }
@@ -79,11 +81,11 @@ export async function mountEditor(doc,store,notify) {
       }
     } catch {
       if (id !== revision) return;
-      error = remove ? '暂存状态未能同步，请重启浏览器清除旧内容。' : '暂存失败，请勿关闭弹窗。';
+      error = remove ? t('json.error.sync') : t('json.error.save');
       if (!remove) {
         remember.checked = false;
         try { await store.remove(CACHE); }
-        catch { error = '暂存更新失败，请重启浏览器清除旧内容。'; }
+        catch { error = t('json.error.updateFailed'); }
       }
     } finally {
       writes--;
@@ -96,7 +98,7 @@ export async function mountEditor(doc,store,notify) {
   input.addEventListener('input',() => update());
   reveal.addEventListener('click',() => { shown = !shown; mask(); });
   remember.addEventListener('change',() => update(true));
-  clear.addEventListener('click',() => {
+  clear.addEventListener('click', () => {
     input.value = '';
     return update();
   });
@@ -109,7 +111,7 @@ export async function mountEditor(doc,store,notify) {
       shown = false;
       if (!remember.checked || !Object.hasOwn(changes,CACHE)) {
         // 其他弹窗开启暂存时，不能把本地尚未写入的内容标成已保存。
-        error = remember.checked && input.value.trim() ? '当前内容尚未暂存，编辑后会自动保存。' : '';
+        error = remember.checked && input.value.trim() ? t('json.error.notSaved') : '';
         refresh();
         return;
       }
@@ -135,5 +137,5 @@ export async function mountEditor(doc,store,notify) {
     input.value='';
     refresh();
   }
-  return {conceal,onCache,setApi,release};
+  return {conceal,onCache,setApi,release,refresh};
 }

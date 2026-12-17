@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "LX-Uploader"
+  },
+  "extensionDescription": {
+    "message": "Checks selected sites every 5 seconds, alerts immediately on new gaps and every 5 minutes while gaps stay open. After filling in an account JSON, submits once via the web form or API."
+  }
+}

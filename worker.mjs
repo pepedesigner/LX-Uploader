@@ -7,6 +7,7 @@ import {ring,silence} from './sound.mjs';
 import {configureApi,prepareApi,submitOnce,pollJob,clearTicket,classify,renewAccess,disableRenewal} from './api-session.mjs';
 
 import {checkApiConnection} from './open-client.mjs';
+import {t, ensureLanguage} from './i18n.mjs';
 
 const CLOCK = 'agy-watch';
 const AUTH_CLOCK = 'agy-auth-end';
@@ -178,6 +179,7 @@ async function rehearse(m) {
   rehearsing = true;
   const saveResult = (status,name='') => STORE.set({rehearsal:{status,name,at:Date.now()}});
   try {
+    await ensureLanguage();
     const s = await read();
     const keys = new Set(m.keys);
     const candidates = channels => channels.filter(c=>c.json && c.rt && keys.has(c.key));
@@ -200,7 +202,11 @@ async function rehearse(m) {
     const tabId = await openAccountTab(controller.signal);
     const [result] = await bounded(chrome.scripting.executeScript({
       target:{tabId},world:'ISOLATED',func:handleForm,
-      args:[{phase:'rehearse',mode:'json',name:site.name,rt:site.rt,simulatedGap:!first}]
+      args:[{phase:'rehearse',mode:'json',name:site.name,rt:site.rt,simulatedGap:!first,demoText:{
+        filled:t('siteDemo.filled'),simulated:t('siteDemo.simulated'),
+        gapSimulated:t('siteDemo.gapSimulated'),gapDetected:t('siteDemo.gapDetected'),
+        single:t('siteDemo.singleJson'),note:t('siteDemo.note')
+      }}]
     }),controller.signal,74000);
     const phase = result?.result;
     const status = ['simulated','product','page','form','options','station','jsonMethod','jsonField','submitButton','occupied'].includes(phase) ? phase : 'failed';
@@ -287,7 +293,7 @@ async function armWeb(s,m,signal) {
   const account=singleAccount(m.account);
   if (!account) return 'apiAccount';
   const id=crypto.randomUUID();
-  const name=sites.length===1 ? sites[0].name : sites.length+' 个站点';
+  const name=sites.length===1 ? sites[0].name : t('plan.multiSites',{count:sites.length});
   s.plan={sites,name,mode:'json',format:'rt',started:Date.now(),available:[],tabs:[],
     webOnce:'waiting',webId:id};
   s.picks=sites;
@@ -437,6 +443,7 @@ async function scan(s, signal) {
 }
 
 async function dispatch(m, signal) {
+  await ensureLanguage();
   const s = await read();
   const skipRenewal=['stop','apiDisconnect','apiConnect','apiCheck','apiRenewOff'].includes(m.action);
   if (!skipRenewal && s.api?.renewAt<=Date.now() && s.plan?.stage!=='posting') {
@@ -451,7 +458,7 @@ async function dispatch(m, signal) {
         s.renewIssue=code;
         await scheduleAuth(s);
         if (s.plan?.route==='api') return finishApi(s,code);
-        void notifyApi('apiAuth','自动续期');
+        void notifyApi('apiAuth',t('plan.autoRenew'));
       }
     }
     await save(s);
@@ -481,7 +488,7 @@ async function dispatch(m, signal) {
     if (m.mode !== 'json' || (m.format !== undefined && !['rt','otherJson'].includes(m.format))) return 'jsonMethod';
     const sites = selection(s.channels,m.sites);
     if (!sites) return 'changed';
-    const name = sites.length === 1 ? sites[0].name : sites.length + ' 个站点';
+    const name = sites.length === 1 ? sites[0].name : t('plan.multiSites',{count:sites.length});
     delete s.apiResult;
     delete s.webResult;
     s.plan = {sites,name,mode:'json',started:Date.now(),available:[],tabs:[]};

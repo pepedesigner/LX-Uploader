@@ -1,4 +1,5 @@
 import {ring,soundEnabled} from './sound.mjs';
+import {t, ensureLanguage} from './i18n.mjs';
 
 // 桌面通知使用 Chrome 的可选权限。声音只保存一个本地开关。
 const permission = {permissions:['notifications']};
@@ -20,8 +21,8 @@ export async function bindDesktopSwitch(input, hint, sound) {
       sound.checked = state === 'on' && await soundEnabled();
       sound.disabled = busy || state !== 'on';
     }
-    hint.textContent = state === 'blocked' ? '通知被拦截，请检查 Chrome 和系统的通知设置。' :
-      state === 'unavailable' ? '通知功能暂不可用，请重新加载插件。' : reason;
+    hint.textContent = state === 'blocked' ? t('notice.blockedHint') :
+      state === 'unavailable' ? t('notice.unavailableHint') : reason;
     hint.hidden = !hint.textContent;
   };
   sound?.addEventListener('change',async()=>{
@@ -30,7 +31,7 @@ export async function bindDesktopSwitch(input, hint, sound) {
     try {
       await chrome.storage.local.set({soundEnabled:sound.checked});
       await refresh();
-    } catch {await refresh('无法保存提示音设置，请重试。');}
+    } catch {await refresh(t('notice.saveSoundFailed'));}
   });
   input.addEventListener('change',async () => {
     if (busy) return;
@@ -40,8 +41,8 @@ export async function bindDesktopSwitch(input, hint, sound) {
     try {
       // request 必须在用户操作中调用。
       const ok = enable ? await chrome.permissions.request(permission) : await chrome.permissions.remove(permission);
-      if (!ok) reason = enable ? '未获通知权限，仍可在插件内查看结果。' : '关闭通知失败，请重试。';
-    } catch { reason = '无法更改通知设置，请重试。'; }
+      if (!ok) reason = enable ? t('notice.noPermissionEnable') : t('notice.disableFailed');
+    } catch { reason = t('notice.changeFailed'); }
     busy = false;
     await refresh(reason);
   });
@@ -74,7 +75,7 @@ async function deliver(id,title,message,{signal,detectedAt,replyTo}={}) {
     if (replyTo===undefined) void playAlert();
     try {
       await chrome.notifications.create(id,{
-        type:'basic',iconUrl:chrome.runtime.getURL('pulse128.png'),title,message,
+        type:'basic',iconUrl:chrome.runtime.getURL('icon128.png'),title,message,
         silent:true,requireInteraction:true
       });
       status='sent';
@@ -94,51 +95,61 @@ async function deliver(id,title,message,{signal,detectedAt,replyTo}={}) {
   return status;
 }
 
-export function notifyTest() {
-  return deliver('agy-test','量序云 · 通知测试','这是一条测试提醒，未提交账号。');
+function brand(title) {
+  return t('notify.brandPrefix',{title});
 }
 
-export const notifySimulation = () =>
-  deliver('agy-simulation','演示模式 · 已模拟提交','仅使用虚构数据，未向量序云提交账号。');
+export async function notifyTest() {
+  await ensureLanguage();
+  return deliver('agy-test',brand(t('notify.test.title')),t('notify.test.body'));
+}
+
+export async function notifySimulation() {
+  await ensureLanguage();
+  return deliver('agy-simulation',t('notify.simulation.title'),t('notify.simulation.body'));
+}
 
 function siteLabel(name) {
   return typeof name==='string' && /^[\p{L}\p{N} .·_-]+$/u.test(name) ? name.slice(0,24) : '';
 }
 
 function siteSummary(names) {
-  const summary = names.slice(0,3).map(name=>siteLabel(name)||'所选站点').join('、');
-  const extra = names.length > 3 ? '等 ' + names.length + ' 站' : '';
-  return summary+extra;
+  const summary = names.slice(0,3).map(name=>siteLabel(name)||t('notify.siteFallback')).join(t('notify.summary.join'));
+  return names.length > 3 ? summary+t('notify.summary.more',{count:names.length}) : summary;
 }
 
-export function notifyOpenings(names,signal,{route,detectedAt,ongoing=[]}={}) {
+export async function notifyOpenings(names,signal,{route,detectedAt,ongoing=[]}={}) {
   if (!names.length && !ongoing.length) return;
-  const reminder=ongoing.length ? siteSummary(ongoing)+' 仍有缺口。' : '';
+  await ensureLanguage();
+  const reminder=ongoing.length ? t('notify.opening.ongoing.reminder',{sites:siteSummary(ongoing)}) : '';
   if (!names.length) {
-    return deliver('agy-opening','量序云 · 持续有缺口',reminder+'仅提醒，不会重复提交。',{signal});
+    return deliver('agy-opening',brand(t('notify.opening.ongoing.title')),
+      t('notify.opening.ongoing.body',{reminder}),{signal});
   }
-  const next=route==='web' ? '，正在打开网页向'+(siteLabel(names[0])||'首个匹配站点')+'录入，请勿重复提交。' :
-    route==='api' ? '，正在通过接口录入，请勿重复提交。' : '，请在工作台核对。';
-  return deliver('agy-opening','量序云 · 发现新缺口',siteSummary(names)+' 有可录入名额'+next+reminder,{signal,detectedAt});
+  const next=route==='web' ? t('notify.opening.next.web',{target:siteLabel(names[0])||t('notify.opening.targetFallback')}) :
+    route==='api' ? t('notify.opening.next.api') : t('notify.opening.next.plain');
+  return deliver('agy-opening',brand(t('notify.opening.title')),
+    t('notify.opening.body',{sites:siteSummary(names),next,reminder}),{signal,detectedAt});
 }
 
-export function notifyWeb(code,name,replyTo) {
-  const title = code==='webSuccess' ? '入池成功' : code==='webAccepted' ? '已受理，等待入池' :
-      code==='webClicked' ? '已点击提交，结果待确认' : code==='webFailed' ? '网页提示录入失败' :
-      code==='webReview' ? '已停止，未点击提交' : '提交结果未知';
-  const message = code==='webSuccess' ? '量序云已确认入池。' :
-      code==='webReview' ? '请检查目标站点和录入表单。' :
-      '请在工作台核对结果，避免重复提交。';
+export async function notifyWeb(code,name,replyTo) {
+  await ensureLanguage();
+  const titleKey = {webSuccess:'success',webAccepted:'accepted',webClicked:'clicked',
+    webFailed:'failed',webReview:'review'}[code] || 'unknown';
+  const title = t('notify.web.title.'+titleKey);
+  const message = code==='webSuccess' ? t('notify.web.body.success') :
+      code==='webReview' ? t('notify.web.body.review') :
+      t('notify.web.body.default');
   const site = siteLabel(name);
-  return deliver('agy-web','量序云 · '+title,(site?site+' · ':'')+message,{replyTo});
+  return deliver('agy-web',brand(title),(site?site+' · ':'')+message,{replyTo});
 }
 
-export function notifyApi(code,name,replyTo) {
-  const title = code==='apiComplete' ? '入池成功' : code==='apiReview' ? '已受理，需本人验证' :
-      code==='apiUncertain' ? '提交结果待核对' : code==='apiAuth' ? '请重新连接接口' :
-      code==='apiFailed' ? '入池未成功' : '接口任务已暂停';
-  const message = code==='apiComplete' ? '量序云已确认入池，本次任务已结束。' :
-      '请在插件或量序云工作台查看详情。';
+export async function notifyApi(code,name,replyTo) {
+  await ensureLanguage();
+  const titleKey = {apiComplete:'complete',apiReview:'review',apiUncertain:'uncertain',
+    apiAuth:'auth',apiFailed:'failed'}[code] || 'default';
+  const title = t('notify.api.title.'+titleKey);
+  const message = code==='apiComplete' ? t('notify.api.body.complete') : t('notify.api.body.default');
   const site = siteLabel(name);
-  return deliver('agy-api','量序云 · '+title,(site?site+' · ':'')+message,{replyTo});
+  return deliver('agy-api',brand(title),(site?site+' · ':'')+message,{replyTo});
 }

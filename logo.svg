@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="128" height="128" viewBox="0 0 128 128">
+  <defs>
+    <linearGradient id="bg" x1="8" y1="4" x2="120" y2="124" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#0B1220"/>
+      <stop offset="0.55" stop-color="#13284A"/>
+      <stop offset="1" stop-color="#1D4ED8"/>
+    </linearGradient>
+    <linearGradient id="accent" x1="64" y1="34" x2="100" y2="96" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#7DD3FC"/>
+      <stop offset="1" stop-color="#5EEAD4"/>
+    </linearGradient>
+    <radialGradient id="glow" cx="38" cy="34" r="52" gradientUnits="userSpaceOnUse">
+      <stop stop-color="#38BDF8" stop-opacity=".32"/>
+      <stop offset="1" stop-color="#38BDF8" stop-opacity="0"/>
+    </radialGradient>
+    <clipPath id="shape">
+      <rect x="4" y="4" width="120" height="120" rx="30"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#shape)">
+    <rect x="4" y="4" width="120" height="120" rx="30" fill="url(#bg)"/>
+    <circle cx="38" cy="34" r="52" fill="url(#glow)"/>
+  </g>
+  <rect x="5.5" y="5.5" width="117" height="117" rx="28.5" fill="none" stroke="#FFFFFF" stroke-opacity=".14" stroke-width="3"/>
+  <path d="M40 36V84H61" fill="none" stroke="#F8FAFC" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M69 40L91 84M91 40L69 84" fill="none" stroke="url(#accent)" stroke-width="11" stroke-linecap="round" stroke-linejoin="round"/>
+</svg>

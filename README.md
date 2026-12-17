@@ -1,54 +1,106 @@
 <p align="center">
-  <img src="./pulse128.png" width="72" height="72" alt="LXAuto 图标">
+  <img src="./docs/logo.png" width="96" height="96" alt="LX-Uploader logo">
 </p>
 
-<h1 align="center">LXAuto · 量序自动上号插件</h1>
+<h1 align="center">LX-Uploader</h1>
 
-<p align="center">在 Chrome 里监测量序云 Antigravity 站点缺口，收到提醒后手动录入，或预先设置单次自动提交。</p>
+<p align="center">Monitor Liangxu Cloud <strong>Antigravity</strong> site gaps in Chrome, get notified, or preconfigure a one-shot automatic upload.</p>
 
 <p align="center">
-  <strong>v2.1.2</strong> · Chrome 120+ · Manifest V3 · 无需构建
+  <a href="./README.zh-CN.md">简体中文</a> · <strong>English</strong>
 </p>
 
-## 快速安装
+<p align="center">
+  <strong>v3.0.0</strong> · Chrome 120+ · Manifest V3 · 中文 / English · No build required
+</p>
 
-1. 在 GitHub 仓库页面点击 **Code → Download ZIP**，将压缩包完整解压到一个准备长期保留的目录。
-2. 在 Chrome 地址栏输入 `chrome://extensions/`，打开右上角的 **开发者模式**。
-3. 点击 **加载已解压的扩展程序**，直接选中项目根目录。GitHub 下载后通常叫 `LXAuto-main`，本地副本可能叫 `LXAuto`。打开这个文件夹就能看到 [manifest.json](./manifest.json)。
-4. 在 Chrome 工具栏的扩展程序菜单中固定 **量序自动上号插件**，点击图标打开弹窗。
+---
 
-无需编译或安装依赖。首次使用可点击 **演示模式 → 仅在插件内离线演示**，无需登录或填写账号。
+## Preview
 
-## 选择使用方式
+<p align="center">
+  <img src="./docs/workflow-en.png" width="100%" alt="LX-Uploader workflow">
+</p>
 
-| 想做什么 | 如何设置 | 出现匹配缺口后 |
+<table>
+  <tr>
+    <td align="center" width="50%">
+      <img src="./docs/preview-en.png" width="360" alt="Web intake popup">
+      <br><sub><strong>Web intake</strong> — monitor sites and submit once</sub>
+    </td>
+    <td align="center" width="50%">
+      <img src="./docs/api-en.png" width="360" alt="API intake popup">
+      <br><sub><strong>API intake</strong> — connect Open API and bind batches</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" colspan="2">
+      <img src="./docs/demo-en.png" width="360" alt="Demo mode popup">
+      <br><sub><strong>Demo mode</strong> — try the flow with mock data and blocked submission</sub>
+    </td>
+  </tr>
+</table>
+
+## Features
+
+- **Live site monitoring** — checks selected sites immediately on start, then every 5 seconds. A site must have a positive gap, allow intake and job creation, support the selected format, and have available slots when slot data is provided.
+- **Flexible alerts** — desktop notifications (optional Chrome permission) and a 5-chime sound. New gaps alert immediately; ongoing gaps remind every 5 minutes per site. Reminders never reopen forms or submit accounts.
+- **Web intake** — opens a new workbench tab, verifies the target site and empty account field, fills the account JSON, and tries to submit once.
+- **API intake** — connects to the Liangxu Cloud Open API with an account or access token, binds intake batches, submits one job, and polls results every 5 seconds.
+- **One-shot submission** — the same account is attempted only once. Multi-site matches use the list order from start time.
+- **Local demo mode** — workbench demo and fully offline demo, both using fake data and blocking real submission.
+- **Bilingual by design** — switch between 简体中文 and English anytime from the header. All labels, statuses, errors, notifications, and demo text follow the selected language.
+- **Least-privilege permissions** — network access is limited to `agy.bykey.ai`; no cookies, clipboard, or arbitrary host access.
+
+## How it works
+
+1. **Load the extension** — load the unpacked folder in Chrome developer mode.
+2. **Sign in** — open the [Liangxu Cloud workbench](https://agy.bykey.ai/#/accounts) and select **Antigravity**.
+3. **Choose intake mode** — pick **Web intake** or **API intake**, then select target sites.
+4. **Fill account JSON** — paste one account JSON, or connect the Open API and confirm intake batches.
+5. **Monitor and submit once** — keep the popup open or closed; the task keeps running in the background and submits once when a matching gap appears.
+
+## Installation
+
+1. On the GitHub repository page, click **Code → Download ZIP** and extract it to a folder you plan to keep.
+2. Open `chrome://extensions/` in Chrome and turn on **Developer mode** (top-right).
+3. Click **Load unpacked** and select the project root folder. You should see [manifest.json](./manifest.json) directly inside it. GitHub ZIP downloads are usually named `LX-Uploader-main`; local copies may be named `LX-Uploader`.
+4. Pin **LX-Uploader** in the Chrome toolbar extensions menu, then click its icon to open the popup.
+
+No build step or dependency installation is required. For a first try without signing in or entering an account, open **Demo → Offline demo** (or **Workbench demo**).
+
+## Usage
+
+### Choose an intake mode
+
+| Goal | Setup | When a matching gap appears |
 | --- | --- | --- |
-| 收到提醒后自己操作 | 选「网页录入」，账号 JSON 留空，开启桌面通知 | 打开或切换到工作台表单，由你填写和提交 |
-| 在网页上自动录入一次 | 选「网页录入」，填写一份单号 JSON | 打开新标签页，核对站点和空白输入框，尝试提交一次，随后恢复普通监测 |
-| 在后台自动录入一次 | 选「接口录入」，连接开放 API，核对批次并填写单号 JSON | 在后台创建一个任务，获得任务编号后查询入池结果 |
+| Get notified and act manually | Choose **Web intake**, leave account JSON empty, turn on **Desktop alerts** | Opens or switches to the workbench form for you to fill and submit |
+| Auto-submit once via the web form | Choose **Web intake**, fill in one account JSON | Opens a new tab, checks the site and empty input, tries to submit once, then returns to normal monitoring |
+| Auto-submit once via the API | Choose **API intake**, connect the Open API, confirm batches, fill in account JSON | Creates a job in the background, returns a job ID, and polls the intake result |
 
 > [!IMPORTANT]
-> 自动提交会将邮箱和刷新令牌（`refresh_token`，简称 RT）交给 `agy.bykey.ai`。RT 可用于持续访问账号。仅使用你有权管理的账号，并在信任接收方、确认站点与批次后启动。启动时已有匹配缺口，可能立即提交。
+> Auto-submission sends the account email and refresh token (`refresh_token`, RT) to `agy.bykey.ai`. An RT can access the account continuously. Only use accounts you are authorized to manage, and start only after you trust the recipient and have verified the site and batch. If a matching gap already exists at start time, submission may happen immediately.
 
-### 网页录入
+### Web intake
 
-1. 在安装插件的 Chrome 用户中登录 [量序云工作台](https://agy.bykey.ai/#/accounts)，选择 **Antigravity**。
-2. 打开插件，选择 **站点监测 → 网页录入**，勾选目标站点。每页最多显示 4 个站点，**全选** 覆盖所有页。插件自动排除「量序·氦」。
-3. 只需监测时，确认输入框为空，点击 **开始监测**。如需提醒，记得打开 **桌面通知**。
-4. 如需单次自动提交，选择支持 **JSON · RT** 的站点，在共用输入框填写一个账号，点击 **开始监测 · 自动提交一次**。普通监测期间也可填写后点击 **继续监测 · 自动提交一次**。
+1. Sign in to the [Liangxu Cloud workbench](https://agy.bykey.ai/#/accounts) in the same Chrome profile that has the extension, and select **Antigravity**.
+2. Open the extension, choose **Monitor → Web intake**, and check the target sites. Up to 4 sites are shown per page; **Select all** covers every page. The 「量序·氦」 site is excluded automatically.
+3. To monitor only, leave the account JSON empty and click **Start monitoring**. Turn on **Desktop alerts** if you want reminders.
+4. To auto-submit once, select sites that support **JSON · RT**, paste one account JSON into the shared field, and click **Start monitoring · submit once**. During normal monitoring you can also fill it in and click **Continue monitoring · submit once**.
 
-多个站点同时满足条件时，按启动时的列表顺序选择第一个。同一份账号只尝试提交一次。若要改选站点或切换录入方式，请先停止当前监测。
+When several sites match at once, the first one in the start-time list order is used. A given account is only attempted once. Stop the current task before changing sites or switching intake mode.
 
-### 接口录入
+### API intake
 
-1. 保持工作台登录，切换到 **接口录入**。使用量序云账号点击 **连接并读取批次**，也可以点击 **使用令牌**，填入量序云开放 API 的 Access Token。
-2. 勾选站点，核对每个站点右侧的录入批次。插件只在对应关系明确且唯一时预选批次。投递目标取决于模板与批次，无法确认时请先在工作台核对。
-3. 填写单号 JSON，点击 **开始监测 · 自动提交一次**。插件会在发送前复核批次、额度和录入状态。
-4. 收到任务编号后，插件通常每 5 秒查询一次结果。**停止查询** 只结束本地查询，平台已受理的任务仍会继续处理。
+1. Stay signed in to the workbench and switch to **API intake**. Click **Connect & load batches** to use your Liangxu Cloud account, or click **Use token** and paste an Open API access token.
+2. Select sites and confirm the intake batch on the right of each site. The extension only preselects a batch when the mapping is explicit and unique. The delivery target depends on the template and batch; verify in the workbench if unsure.
+3. Fill in the account JSON and click **Start monitoring · submit once**. The extension re-checks the batch, quota, and intake status right before sending.
+4. After receiving a job ID, the extension polls the result every 5 seconds. **Stop polling** only ends local polling; a job already accepted by the platform keeps processing.
 
-### 账号 JSON 格式
+### Account JSON format
 
-所有站点共用一份 JSON。请使用单个对象，把 `email` 和 `refresh_token` 放在最外层。下面是刻意设置为无效的演示数据，正式录入会拒绝它。
+All sites share a single JSON object. Put `email` and `refresh_token` at the top level. The example below is intentionally invalid and is rejected by real intake.
 
 ```json
 {
@@ -57,62 +109,73 @@
 }
 ```
 
-量序云开放 API 的 Access Token 用于连接平台，账号 JSON 中的 RT 属于待录入账号。两者用途不同。输入框只检查数据格式，令牌是否有效以平台处理结果为准。
+The Open API access token is used to connect to the platform; the RT in the account JSON belongs to the account being uploaded. They serve different purposes. The input only checks data format; token validity is determined by the platform.
 
-## 如何判断录入成功
+### Reading results
 
-| 插件提示 | 当前进度 | 接下来怎么做 |
+| Popup message | Progress | What to do next |
 | --- | --- | --- |
-| 已模拟提交 | 演示已完成，未提交真实账号 | 关闭演示页即可 |
-| 已点击提交 | 已点击网页按钮，尚未确认平台受理 | 查看工作台回执 |
-| 网页已受理 / 已提交，等待入池 | 平台已接收任务 | 网页模式查看工作台，接口模式等待查询结果 |
-| 入池成功 | 已收到明确的成功结果 | 无需再次提交 |
-| 结果未知 / 需要验证 | 现有信息不足以确认最终结果 | 先核对工作台记录，避免重复提交。有「继续查询上次任务」时可恢复查询 |
+| Simulated submission | Demo finished; no real account was submitted | Close the demo tab |
+| Submit clicked | The web button was clicked; intake is not yet confirmed | Check the workbench receipt |
+| Web accepted / submitted, awaiting intake | The platform received the job | In web mode check the workbench; in API mode wait for polling |
+| Account added | A clear success result was received | No need to submit again |
+| Result unknown / verification required | Available information is not enough to confirm the final result | Check the workbench record first to avoid duplicate submission. Use **Resume last job** when available |
 
-## 监测、提醒与演示
+## Multiple languages
 
-- **检查频率**　启动后立即检查一次，正常每 5 秒检查。站点须有正数缺口、允许接收和创建任务、支持相应格式，并在提供槽位信息时有可用槽位。网络异常、休眠或平台限流可能延后检查。
-- **持续提醒**　开启桌面通知后，网页模式发现匹配的新缺口立即提醒。各站独立计时，持续有缺口时每 5 分钟提醒一次。同一次检查中到期的提醒合并发送。重复提醒不会重新打开表单或提交账号。缺口关闭后再开放会立即提醒。
-- **提示音**　桌面通知默认关闭。首次开启需允许通知权限。打开提示音后，每次缺口提醒连响 5 声，录入结果通知保持静音。点击 **测试通知** 可单独验证。
-- **工作台演示**　选择 **演示模式 → 打开录入弹窗演示**。插件会在新标签页中使用虚构数据演示选站和填表，并拦截提交。没有可用名额时会模拟一个缺口。演示期间，已启动的正式任务仍会独立运行。
-- **运行时间**　关闭弹窗后任务继续运行。退出 Chrome、停用或重新加载扩展会结束当前会话。更新前请先核对未完成的任务，并妥善保管自己的原始资料。
+Click the **EN / 中文** button in the popup header to switch instantly. The preference is saved locally in `chrome.storage.local` and persists across popup sessions. Switching updates:
 
-## 数据与权限
+- all static and dynamic popup labels, buttons, hints, and validation messages;
+- status cards, error messages, API labels, and result titles;
+- desktop notification titles and bodies;
+- workbench demo overlay and offline demo copy.
 
-**本次暂存** 默认勾选。输入框草稿仅保留在当前扩展会话中。取消勾选会删除草稿并在本次会话保持关闭。**清空** 只删除输入框和草稿，已启动的任务需要另行停止。打开插件或恢复草稿不会自行提交。
+The extension name and description shown by Chrome follow the browser's UI language through `_locales`.
 
-**自动续期** 默认关闭。使用量序云账号密码连接并开启续期后，插件会在当前扩展会话中暂存登录信息。停止监测、关闭弹窗或切回网页模式不会关闭续期。点击 **关闭续期** 可清除暂存的密码，点击 **断开** 会同时清除接口令牌。手动粘贴的接口令牌到期后需要重新提供。
+## Monitoring, alerts & demo
 
-| 权限 | 用途 |
+- **Check frequency** — checks immediately after start, then normally every 5 seconds. Network issues, sleep, or platform rate limits may delay checks.
+- **Ongoing reminders** — with desktop alerts enabled, web mode alerts immediately on a new matching gap. Each site is timed independently and reminds every 5 minutes while its gap stays open. Reminders due in the same check are merged. Repeats never reopen forms or submit accounts. A gap that closes and reopens alerts immediately again.
+- **Sound** — desktop alerts are off by default; the first enable asks for notification permission. With sound enabled, each gap alert plays 5 chimes while intake results stay silent. Use **Test alert** to verify.
+- **Workbench demo** — choose **Demo → Open intake dialog demo**. A new tab demonstrates site selection and form filling with fake data while blocking submission. If no slot is open, one mock gap is simulated. Live tasks keep running independently during the demo.
+- **Runtime** — tasks keep running after the popup closes. Exiting Chrome, disabling, or reloading the extension ends the current session. Check unfinished tasks before updating and keep your original data safe.
+
+## Data & permissions
+
+**Keep draft** is enabled by default. The textarea draft only lives in the current extension session. Unchecking removes the draft and keeps it off for this session. **Clear** only removes the input and draft; stop a running task separately. Opening the popup or restoring a draft never submits by itself.
+
+**Auto-renew** is off by default. When connecting with a Liangxu Cloud username and password and enabling auto-renew, login details are kept in the current extension session. Stopping monitoring, closing the popup, or switching back to web mode does not disable renewal. **Disable renewal** clears the stored password; **Disconnect** also clears the API token. A manually pasted token must be provided again after expiry.
+
+| Permission | Purpose |
 | --- | --- |
-| `https://agy.bykey.ai/*`、`scripting` | 查询站点、调用量序云开放 API，在工作台定位和填写表单 |
-| `storage` | 在会话中保存任务、草稿和授权状态，在本机记住提示音偏好 |
-| `alarms` | 在扩展后台恢复时检查任务和续期时间 |
-| `offscreen` | 弹窗关闭时播放本地提示音 |
-| `notifications`（可选） | 向系统发送桌面通知 |
+| `https://agy.bykey.ai/*`, `scripting` | Query sites, call the Liangxu Cloud Open API, locate and fill the workbench form |
+| `storage` | Save tasks, drafts, and authorization state for the session; remember sound preference locally |
+| `alarms` | Check tasks and renewal time when the background worker resumes |
+| `offscreen` | Play local chime sound after the popup closes |
+| `notifications` (optional) | Send desktop notifications |
 
-## 常见问题
+## FAQ
 
-**加载扩展时提示找不到清单文件怎么办？**
+**Chrome says the manifest file is missing when loading the extension.**
 
-如果解压后出现两层同名文件夹，请进入内层，选择能直接看到 `manifest.json`、`popup.html` 和 `worker.mjs` 的那一层。加载后请保留该目录。
+If extraction created nested folders with the same name, open the inner folder that directly contains `manifest.json`, `popup.html`, and `worker.mjs`. Keep that directory in place after loading.
 
-**为什么已选站点数和匹配站点数不同？**
+**Why do selected sites and matching sites differ?**
 
-已选数统计全部勾选的站点，匹配数只统计当前支持所需录入格式的站点。即使格式匹配，也需要满足缺口、可用槽位和接收状态等条件。
+The selected count includes every checked site. The matching count only includes sites that support the required intake format. Even with a format match, sites still need an open gap, available slots, and an accepting status.
 
-**接口连接出现 401 或 403 怎么办？**
+**What if API connection returns 401 or 403?**
 
-「检查连接」使用匿名请求，返回 401 说明该接口要求身份验证。若获取令牌时返回 403，请在同一 Chrome 用户中打开工作台，按平台提示完成验证。若读取批次被拒，请核对开放 API 权限。不要连续尝试登录。
+**Check connection** sends an anonymous request; a 401 means the endpoint requires authentication. If token fetch returns 403, open the workbench in the same Chrome profile and complete verification as prompted. If loading batches is rejected, check Open API permissions. Avoid repeated login attempts.
 
-**显示「Chrome 已接收」但没看到横幅怎么办？**
+**Chrome accepted the notification but no banner appears.**
 
-点击「测试通知」，检查操作系统是否允许 Chrome 显示通知，以及是否开启了勿扰或专注模式。
+Click **Test alert** and check that Chrome notifications are allowed by the operating system and that Focus / Do Not Disturb mode is off.
 
-**如何更新？**
+**How do I update?**
 
-确认任务状态后停止监测。将新版根目录里的文件复制到原来的插件目录并替换同名文件，再到 `chrome://extensions/` 点击「重新加载」。重新加载会清除会话草稿、接口授权和本地任务编号。
+Stop monitoring after checking task state. Copy the new files over the old extension directory, replacing same-named files, then click **Reload** on `chrome://extensions/`. Reloading clears session drafts, API authorization, and local job IDs.
 
-## 问题反馈
+## Feedback
 
-反馈问题时请附上插件版本、Chrome 版本、录入方式、出现问题的步骤及脱敏后的提示。请勿在代码、Issue、日志或截图中公开账号 JSON、邮箱、密码、令牌或 Cookie。
+When reporting an issue, include the extension version, Chrome version, intake mode, steps to reproduce, and redacted messages. Never share account JSON, email addresses, passwords, tokens, or cookies in code, issues, logs, or screenshots.

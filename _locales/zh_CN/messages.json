@@ -1,0 +1,8 @@
+{
+  "extensionName": {
+    "message": "LX-Uploader"
+  },
+  "extensionDescription": {
+    "message": "每 5 秒检查已选站点，开启通知后新缺口立即提醒，持续有缺口每 5 分钟提醒。填好单号 JSON 并启动后，网页或接口自动提交一次。"
+  }
+}

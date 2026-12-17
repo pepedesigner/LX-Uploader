@@ -1,12 +1,9 @@
 import {apiLabels,singleAccount,batchKey} from './api-shared.mjs';
 import {canBind,autoBind} from './catalogue.mjs';
+import {t, hasKey, currentLang} from './i18n.mjs';
 
-const time=at=>new Date(at).toLocaleTimeString('zh-CN',{hour12:false});
-const titles={
-  apiStopped:'查询已停止',apiReview:'已受理 · 需要本人验证',apiComplete:'入池成功',
-  apiUncertain:'提交结果待核实',apiFailed:'入池未成功',apiAuth:'接口授权已失效',
-  apiConflict:'任务冲突',apiQuota:'暂无录入额度',apiBatch:'批次已变化'
-};
+const time=at=>new Date(at).toLocaleTimeString(currentLang()==='zh'?'zh-CN':'en-US',{hour12:false});
+const titleFor=code=>hasKey('apiResult.'+code)?t('apiResult.'+code):t('apiResult.fallback');
 
 export async function mountApiPanel(doc,{send,report,render,configure,editor}) {
   const $=id=>doc.getElementById(id);
@@ -36,14 +33,18 @@ export async function mountApiPanel(doc,{send,report,render,configure,editor}) {
     report();
     clearAuth();
     tokenMode=!tokenMode;
-    $('authKind').textContent=tokenMode?'使用账号密码':'使用令牌';
+    applyAuthKind();
     $('renewLine').hidden=tokenMode;
     $('authHint').hidden=!tokenMode;
-    $('authHint').textContent='手动令牌到期后需重新粘贴。自动续期请使用量序云账号登录。';
+    $('authHint').textContent=t('api.authHintToken');
     $('apiFields').hidden=tokenMode;
     $('apiToken').hidden=!tokenMode;
     configure();
   });
+  function applyAuthKind() {
+    $('authKind').textContent=tokenMode?t('api.useAccount'):t('api.useToken');
+    if (!$('authHint').hidden) $('authHint').textContent=t('api.authHintToken');
+  }
   $('apiCheck').addEventListener('click',async()=>{
     if (!api || busy || state.plan || connected || !$('simPanel').hidden) return;
     checking=true;
@@ -77,7 +78,8 @@ export async function mountApiPanel(doc,{send,report,render,configure,editor}) {
 
   // 服务端明确关联且唯一的批次才能预选。未关联的候选必须由本人逐站确认。
   function drawBatches(s,items,enabled) {
-    const id=enabled ? JSON.stringify([s.api.id,s.api.batches,items.map(c=>[c.key,c.name,c.rt])]) : '';
+    $('batchList').setAttribute('data-label',t('api.batchHeading'));
+    const id=enabled ? JSON.stringify([currentLang(),s.api.id,s.api.batches,items.map(c=>[c.key,c.name,c.rt])]) : '';
     if (cache!==id) {
       cache=id;
       fields=[];
@@ -86,14 +88,14 @@ export async function mountApiPanel(doc,{send,report,render,configure,editor}) {
         const label=doc.createElement('label'), name=doc.createElement('span'), select=doc.createElement('select');
         const options=s.api.batches.filter(b=>canBind(site,b));
         name.textContent=name.title=site.name;
-        select.setAttribute('aria-label',site.name+'的录入批次');
+        select.setAttribute('aria-label',t('sites.batchAria',{name:site.name}));
         function add(value,text) {
           const option=doc.createElement('option');
           option.textContent=text;
           option.value=value;
           select.append(option);
         }
-        add('',!site.rt?'不支持 RT，需取消勾选':options.length?'选择录入批次':'没有匹配批次');
+        add('',!site.rt?t('api.batch.noRt'):options.length?t('api.batch.choose'):t('api.batch.none'));
         for (const b of options) add(batchKey(b),b.label);
         const key=JSON.stringify([s.api.id,site.key,site.name]);
         const chosen=options.find(b=>batchKey(b)===defaults.get(key))||autoBind(site,options);
@@ -120,17 +122,17 @@ export async function mountApiPanel(doc,{send,report,render,configure,editor}) {
     $('status').className='';
     if (p) {
       const checking=p.stage==='tracking', waiting=p.stage==='waiting';
-      $('headline').textContent=waiting?'监测中 · '+p.sites.length+' 站 · 仅提交一次':
-        p.name+(checking?' · 已提交，等待入池':' · 正在提交');
-      $('note').textContent=p.retry ? (p.retry==='apiLimit'?'接口限流，稍后自动重试。':'连接中断，稍后自动重试。')+
-        (checking?'只查进度，不会重复提交。':'将重新确认缺口。') :
-        waiting?(s.api.renewAt?'接口自动续期已开启':'已授权至 '+time(s.api.until))+'，发现缺口后在后台提交。':
-        checking?(p.lastState==='finalizing'?'量序云正在完成入池。':'量序云已受理。')+'每 5 秒查询一次结果。':
-        '正在等待量序云返回任务编号，请勿重复录入。';
+      $('headline').textContent=waiting?t('api.status.monitoring',{count:p.sites.length}):
+        checking?t('api.status.nameChecking',{name:p.name}):t('api.status.nameSubmitting',{name:p.name});
+      $('note').textContent=p.retry ? t(p.retry==='apiLimit'?'api.note.retryRate':'api.note.retryConnection')+
+        t(checking?'api.note.onlyPoll':'api.note.recheck') :
+        waiting?(s.api.renewAt?t('api.note.renewOn'):t('api.note.authorizedUntil',{time:time(s.api.until)}))+t('api.note.waitingSuffix'):
+        checking?(p.lastState==='finalizing'?t('api.note.finishing'):t('api.note.accepted'))+t('api.note.pollEvery'):
+        t('api.note.awaitJobId');
     } else {
-      $('headline').textContent=(titles[result.code]||'接口任务已结束')+' · '+result.name;
-      $('note').textContent=time(result.at)+'  '+(apiLabels[result.code]||'请在工作台核对录入记录。')+
-        (s.error?' 站点刷新失败，请检查网页登录。':'');
+      $('headline').textContent=titleFor(result.code)+' · '+result.name;
+      $('note').textContent=time(result.at)+'  '+(apiLabels[result.code]||t('api.note.fallback'))+
+        (s.error?t('api.note.siteRefreshError'):'');
       if (result.code!=='apiComplete') $('status').className='warning';
     }
   }
@@ -143,24 +145,26 @@ export async function mountApiPanel(doc,{send,report,render,configure,editor}) {
     $('apiRoute').setAttribute('aria-pressed',String(api));
     $('webRoute').setAttribute('aria-pressed',String(!api));
     $('apiRoute').disabled=$('webRoute').disabled=locked || busy;
-    $('apiRoute').title=$('webRoute').title=locked?'停止当前任务后可切换':'';
+    $('apiRoute').title=$('webRoute').title=locked?t('api.lockedSwitchTitle'):'';
     $('apiPanel').hidden=!api || locked;
     $('submitHint').hidden=true;
     $('jsonPanel').hidden=api && locked;
-    $('stop').textContent=api && s.plan?.stage==='tracking'?'停止查询':'停止监测';
+    $('stop').textContent=api && s.plan?.stage==='tracking'?t('api.stopQuery'):t('actions.stop');
     if (previous!==kind) {
       previous=kind;
       editor.setApi(api);
     }
     $('renewBar').hidden=!s.api?.renewAt;
-    $('renewTime').textContent=s.api?.renewAt?(s.api.renewRetry?'续期连接中断 · 重试于 ':'自动续期 · 下次 ')+time(s.api.renewAt):'';
+    $('renewTime').textContent=s.api?.renewAt?t(s.api.renewRetry?'api.renewRetry':'api.renewNext',{time:time(s.api.renewAt)}):'';
     $('renewOff').disabled=busy;
     $('renewIssue').hidden=!api || !s.renewIssue || !!s.api || !!s.apiResult;
-    $('renewIssue').textContent=s.renewIssue?'自动续期已暂停。'+(apiLabels[s.renewIssue]||apiLabels.apiAuth):'';
+    $('renewIssue').textContent=s.renewIssue?t('api.renewPaused')+(apiLabels[s.renewIssue]||apiLabels.apiAuth):'';
     if (!api) {
       drawBatches(s,items,false);
+      $('authKind').textContent=tokenMode?t('api.useAccount'):t('api.useToken');
       return;
     }
+    applyAuthKind();
     status(s);
     const lost=connected && !s.api && !locked && !s.apiResult && !busy;
     connected=!!s.api && s.api.until>Date.now();
@@ -168,22 +172,22 @@ export async function mountApiPanel(doc,{send,report,render,configure,editor}) {
     if (lost && !s.renewIssue) report('apiAuth');
     $('apiConnected').hidden=!connected;
     $('apiConnect').disabled=$('authKind').disabled=$('apiCheck').disabled=$('autoRenew').disabled=busy;
-    $('apiCheck').textContent=checking?'检查中…':'检查连接';
-    $('apiConnect').textContent=busy && !checking?'正在连接…':'连接并读取批次';
+    $('apiCheck').textContent=checking?t('api.checking'):t('api.check');
+    $('apiConnect').textContent=busy && !checking?t('api.connecting'):t('api.connect');
     $('apiRefresh').disabled=$('apiDisconnect').disabled=$('apiResume').disabled=busy;
     $('apiResume').hidden=!connected || !s.apiResult?.jobId;
-    $('authTime').textContent=connected?(s.api.blocked?'已取令牌 · 至 ':s.api.renewAt?'当前令牌至 ':'已连接 · 最晚至 ')+time(s.api.until):'';
+    $('authTime').textContent=connected?t(s.api.blocked?'api.authTime.blocked':s.api.renewAt?'api.authTime.renew':'api.authTime.connected',{time:time(s.api.until)}):'';
     const unavailable=!connected?'apiAuth':s.api.blocked?s.api.blocked:s.api.stale?'apiStale':!s.api.canCreate?'apiQuota':
       !s.api.batches.length?'apiBatch':'';
     $('apiInfo').className=unavailable?'denied':'';
-    $('apiInfo').textContent=connected && s.api.blocked?apiLabels[unavailable]+' 可直接刷新批次，无需重复登录。':
-      unavailable?apiLabels[unavailable]:'选择站点并核对批次，多个站同时开放时按列表顺序提交。';
+    $('apiInfo').textContent=connected && s.api.blocked?t('api.info.blocked',{reason:apiLabels[unavailable]}):
+      unavailable?apiLabels[unavailable]:t('api.info.ready');
     drawBatches(s,items,!locked && !unavailable);
     $('config').hidden=locked || !connected || !!s.api?.blocked || !s.channels.length;
     if (locked) {
       if (s.plan.stage==='posting') {
         $('stop').hidden=true;
-        $('foot').textContent='等待提交响应';
+        $('foot').textContent=t('api.foot.posting');
       }
       return;
     }
@@ -194,9 +198,9 @@ export async function mountApiPanel(doc,{send,report,render,configure,editor}) {
     $('explain').textContent=apiLabels[issue]||'';
     $('submitHint').hidden=!!issue || !!s.error;
     $('start').disabled=busy || !!issue || !!s.error;
-    $('start').textContent=!items.length?'请先选择站点':issue==='apiChoose'?'请先选择批次':
-      issue==='apiAccount'?'请填写单号 JSON':issue || s.error?'请检查录入条件':'开始监测 · 自动提交一次';
-    if (!s.error) $('foot').textContent='每 5 秒检查一次 · 提交后自动查询结果';
+    $('start').textContent=!items.length?t('actions.selectSites'):issue==='apiChoose'?t('api.start.chooseBatch'):
+      issue==='apiAccount'?t('api.start.fillJson'):issue || s.error?t('api.start.check'):t('api.start.auto');
+    if (!s.error) $('foot').textContent=t('api.foot.normal');
   }
 
   async function arm(sites) {

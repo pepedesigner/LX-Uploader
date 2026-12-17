@@ -1,6 +1,6 @@
 // 在 Chrome 隔离环境内执行。参数和内部函数必须自包含，不使用网页暴露的 JS 对象。
 // prepare 和 locate 只定位。演示只用固定虚构样例。只有 webOnce 可消费本轮单独授权。
-export async function handleForm({ phase, name, mode, rt, simulatedGap, account, confirmed } = {}) {
+export async function handleForm({ phase, name, mode, rt, simulatedGap, account, confirmed, demoText } = {}) {
   const demo = phase === 'rehearse';
   if (mode !== 'json' || !['prepare','locate','rehearse','webOnce'].includes(phase) ||
       typeof name !== 'string' || !name.trim() || name.includes('氦') ||
@@ -222,10 +222,13 @@ export async function handleForm({ phase, name, mode, rt, simulatedGap, account,
       card.append(node);
       return node;
     };
-    const status = row('strong','display:block;color:#84ebcb;font-size:16px','演示模式 · 已填入虚构 RT');
-    const gap = simulatedGap || text(channel(d)).includes('已满') ? '模拟缺口 1 个' : '检测到可用名额';
-    row('div','font-size:13px;color:#d5eee6;overflow-wrap:anywhere',name + '　·　' + gap + '　·　单个账号 JSON');
-    row('div','font-size:12px;color:#b8d8d3','账号 JSON 已填入虚构 RT。演示已拦截提交，关闭此弹窗即可退出。');
+    const demoLabels = demoText && typeof demoText === 'object' ? demoText : {};
+    const demoLabel = (key,fallback) => typeof demoLabels[key] === 'string' ? demoLabels[key] : fallback;
+    const status = row('strong','display:block;color:#84ebcb;font-size:16px',demoLabel('filled','演示模式 · 已填入虚构 RT'));
+    const gap = simulatedGap || text(channel(d)).includes('已满') ?
+      demoLabel('gapSimulated','模拟缺口 1 个') : demoLabel('gapDetected','检测到可用名额');
+    row('div','font-size:13px;color:#d5eee6;overflow-wrap:anywhere',name + '　·　' + gap + '　·　' + demoLabel('single','单个账号 JSON'));
+    row('div','font-size:12px;color:#b8d8d3',demoLabel('note','账号 JSON 已填入虚构 RT。演示已拦截提交，关闭此弹窗即可退出。'));
     editor.after(card);
     const remove = ()=>card.remove();
     editor.addEventListener('input',remove,{once:true});
@@ -236,7 +239,7 @@ export async function handleForm({ phase, name, mode, rt, simulatedGap, account,
       return 'review';
     }
     submit.disabled=true;
-    status.textContent = '演示模式 · 已模拟提交';
+    status.textContent = demoLabel('simulated','演示模式 · 已模拟提交');
     return 'simulated';
   }
   editor.focus({preventScroll:true});
